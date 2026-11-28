@@ -17,10 +17,52 @@ class BookController extends Controller
     })->latest()->paginate(10)->withQueryString();
 
     return inertia('Books/Index', [
-        'books'  => $books,
-        'search' => $request->search,
-    ]);
-}
+            'books' => $books,
+            'search' => $request->search,   // dikirim balik ke Vue agar kotak pencarian tetap terisi
+        ]);
+    }
+ 
+    /**
+     * Endpoint JSON untuk live search buku (dipanggil oleh Axios).
+     */
+    public function search(Request $request)
+    {
+        // Kata kunci dibaca dari alamat, misalnya /books/search?q=laravel
+        $kataKunci = $request->query('q', '');
+ 
+        // Dua kondisi (judul ATAU pengarang) dikelompokkan di dalam satu function,
+        // lalu diambil maksimal 10 baris dengan kolom yang diperlukan saja
+        $books = Book::where(function ($query) use ($kataKunci) {
+            $query->where('judul', 'like', "%{$kataKunci}%")
+                ->orWhere('pengarang', 'like', "%{$kataKunci}%")
+                ->orWhere('penerbit', 'like', "%{$kataKunci}%"); // baris baru
+        })
+            ->latest()
+            ->limit(10)
+            ->get(['id', 'kode_buku', 'judul', 'pengarang', 'penerbit', 'stok']); // kolom penerbit ditambahkan
+ 
+        // response()->json() mengirim data mentah (JSON), bukan halaman Inertia
+    return response()->json($books);
+    }
+ 
+    /**
+     * Endpoint JSON untuk validasi realtime: apakah kode buku masih tersedia?
+     */
+    public function cekKode(Request $request)
+    {
+        // Kode buku yang sedang diketik, misalnya /books/cek-kode?kode_buku=BK-101
+        $kodeBuku = $request->query('kode_buku', '');
+ 
+        // Apakah sudah ada buku yang memakai kode ini?
+        $sudahDipakai = Book::where('kode_buku', $kodeBuku)->exists();
+ 
+        // Dibalas sebagai JSON, misalnya {"tersedia":true}
+        return response()->json([
+            'tersedia' => ! $sudahDipakai,
+        ]);
+    }
+
+
 
     /**
      * Show the form for creating a new resource.
