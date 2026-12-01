@@ -6,6 +6,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use App\http\Controllers\MemberController;
+use App\Http\Controllers\LoanController;
 
 Route::get('/', function () {
     return Inertia::render('Welcome', [
@@ -30,6 +31,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('members/cek-nis', [MemberController::class, 'cekNis'])->name('members.cek-nis');
     Route::resource('books', BookController::class);
     Route::resource('members', MemberController::class);
+    Route::resource('loans', LoanController::class)->only(['index', 'create', 'store']);
 });
 
 require __DIR__.'/auth.php';
